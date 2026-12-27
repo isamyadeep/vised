@@ -60,7 +60,7 @@ The repository is set up for Cloudflare Pages:
 - Build command: `npm run build:pages`
 - Output directory: `pages-dist`
 
-After deployment, the root redirects to `/site/` for the landing page, and the app runs at `/app/`.
+After deployment, the landing page is served at the root (`/`) and the app runs at `/app/`.
 
 ## License
 
