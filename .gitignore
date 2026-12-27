@@ -1,0 +1,17 @@
+node_modules/
+dist/
+pages-dist/
+*.tsbuildinfo
+bin/
+.cloud-attachments/
+.freebuff/
+AGENTS.md
+roadmap.md
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.local
+*.log

@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vised — Visual editor for HTML, Astro, and React files</title>
+  <meta name="description" content="Vised is a local-first visual editor for existing HTML, Astro, and React files. Click an element to edit text, classes and props, hide or insert elements, and review the source diff. Save to disk or export a ZIP.">
+  <meta name="theme-color" content="#060607">
+  <meta property="og:title" content="Vised — Click the page. Edit the file.">
+      <meta property="og:description" content="Edit the HTML, Astro and React files you already have. Click an element, change it, and save to disk.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/img/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Vised — Click the page. Edit the file.">
+      <meta name="twitter:description" content="Edit the HTML, Astro and React files you already have. Click an element, change it, and save to disk.">
+  <meta name="twitter:image" content="assets/img/og-image.png">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon.ico" sizes="32x32">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Syne:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="nav" id="nav">
+    <div class="nav__inner">
+      <a class="brand" href="#top" aria-label="Vised home">
+        <svg class="brand__mark" viewBox="4 6 40 40" aria-hidden="true"><path fill="currentColor" d="M4 6 24 26 44 6V16L24 36L4 16ZM7 40H41C42.66 40 44 41.34 44 43C44 44.66 42.66 46 41 46H7C5.34 46 4 44.66 4 43C4 41.34 5.34 40 7 40Z"/></svg>
+        <span class="brand__name">vised</span>
+      </a>
+      <nav class="nav__links" aria-label="Primary">
+        <a href="#product">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#dev-server">Dev server</a>
+        <a href="#limits">Limits</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/thesamyadeep" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--white btn--sm" href="/app/">Try the app</a>
+        <button class="nav__menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <a href="#product">Features</a>
+    <a href="#workflow">Workflow</a>
+    <a href="#dev-server">Dev server</a>
+    <a href="#limits">Limits</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/thesamyadeep" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn btn--white btn--block" href="/app/">Try the app</a>
+  </div>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero__grid" aria-hidden="true"></div>
+      <div class="hero__glow" aria-hidden="true"></div>
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <h1 class="hero__title reveal">
+            <span>Click the page.</span>
+            <span class="hero__title-dim">Edit the file.</span>
+          </h1>
+        </div>
+        <div class="hero__side reveal">
+          <p>A local visual editor for HTML, Astro and React files. Runs locally. No account.</p>
+        </div>
+        <div class="hero__actions reveal">
+          <a class="btn btn--white btn--lg" href="/app/">Try the app</a>
+          <a class="btn btn--ghost btn--lg" href="#workflow">See the workflow</a>
+          <div class="hero__integrate">
+            <span class="int-chip">HTML</span>
+            <span class="int-chip">Astro</span>
+            <span class="int-chip">React</span>
+            <span class="int-chip">Tailwind</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="console-wrap reveal" id="demo">
+        <div class="console-glow" aria-hidden="true"></div>
+        <div class="console">
+          <div class="console__bar">
+            <span class="c-dots"><i></i><i></i><i></i></span>
+            <span class="console__path">vised <b>/</b> index.astro</span>
+            <span class="console__env"><i></i> interactive demo</span>
+          </div>
+          <div class="console__body">
+            <aside class="c-rail">
+              <p class="c-label">Elements</p>
+              <div class="v-tree" role="group" aria-label="Sample element tree">
+                <div class="v-tr"><span>›</span> &lt;section.hero&gt;</div>
+                <button class="v-node is-active" type="button" data-node="h1" aria-pressed="true"><span>h1#hero-title</span><b>14</b></button>
+                <button class="v-node" type="button" data-node="p" aria-pressed="false"><span>p.hero-lead</span><b>16</b></button>
+                <button class="v-node" type="button" data-node="a" aria-pressed="false"><span>a.btn-fill</span><b>17</b></button>
+              </div>
+              <div class="c-rail__foot"><span><i></i> Runs locally</span></div>
+            </aside>
+
+            <div class="c-main">
+              <div class="c-head">
+                <div>
+                  <p class="c-label">Demo</p>
+                  <h2>index.astro</h2>
+                </div>
+                <div class="c-head__right">
+                  <span class="c-status" id="demoStatus" role="status" aria-live="polite"><i></i> Ready</span>
+                  <button class="c-iconbtn" id="resetBtn" type="button" aria-label="Reset demo" title="Reset demo">↺</button>
+                </div>
+              </div>
+
+              <div class="c-stage v-stage">
+                <div class="v-browser">
+                  <div class="v-bar"><span class="v-url">index.astro</span><span>Preview</span></div>
+                  <div class="v-page">
+                    <h1 class="v-h1 is-sel" data-el="h1" contenteditable="true" spellcheck="false" role="textbox" aria-label="Hero heading">Click the page. Edit the file.</h1>
+                    <p class="v-p" data-el="p" contenteditable="true" spellcheck="false" role="textbox" aria-label="Hero paragraph">A local visual editor for HTML, Astro and React files.</p>
+                    <a class="v-btn" href="#" data-el="a">Try the app</a>
+                  </div>
+                </div>
+
+                <div class="v-src" aria-label="Source code">
+                  <div class="v-src__bar"><span>index.astro</span><span>Source</span></div>
+                  <ol class="v-code" id="vCode">
+                    <li><span class="ln">12</span><code>&lt;section class=<span class="c-green">"hero"</span>&gt;</code></li>
+                    <li data-el="h1"><span class="ln">13</span><code>  &lt;h1 class=<span class="c-green" id="srcH1Class">"hero-title text-[40px]"</span>&gt;</code></li>
+                    <li data-el="h1"><span class="ln">14</span><code>    <span id="srcH1Text">Click the page. Edit the file.</span></code></li>
+                    <li><span class="ln">15</span><code>  &lt;/h1&gt;</code></li>
+                    <li data-el="p"><span class="ln">16</span><code>  &lt;p class=<span class="c-green">"hero-lead"</span>&gt;<span id="srcPText">A local visual editor for HTML, Astro and React files.</span>&lt;/p&gt;</code></li>
+                    <li data-el="a"><span class="ln">17</span><code>  &lt;a class=<span class="c-green">"btn btn-fill"</span>&gt;<span id="srcAText">Try the app</span>&lt;/a&gt;</code></li>
+                    <li><span class="ln">18</span><code>&lt;/section&gt;</code></li>
+                  </ol>
+                </div>
+
+                <div class="v-pending" id="pendingBar" hidden>
+                  <span class="v-pending__text" id="pendingText">Pending change.</span>
+                  <div class="v-pending__acts">
+                    <button class="btn btn--accent btn--sm" id="applyBtn" type="button">Apply change</button>
+                    <button class="c-secondary c-secondary--sm" id="cancelBtn" type="button">Cancel</button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <aside class="c-inspect">
+              <div class="c-inspect__head"><span class="c-label">Inspector</span></div>
+              <div class="c-field">
+                <span class="c-field__label">Element</span>
+                <div class="v-read" id="inspTag">h1#hero-title</div>
+              </div>
+              <div class="c-field">
+                <span class="c-field__label">Class</span>
+                <div class="v-read" id="inspClass">hero-title text-[40px]</div>
+              </div>
+              <div class="c-field">
+                <label class="c-field__label" for="inspText">Text</label>
+                <input class="v-input" id="inspText" type="text" value="Click the page. Edit the file." spellcheck="false" autocomplete="off">
+              </div>
+              <div class="c-field" id="fieldSize">
+                <span class="c-field__label">Size</span>
+                <div class="c-formats" role="group" aria-label="Heading size">
+                  <button class="is-active" type="button" data-size="40" aria-pressed="true">40px</button>
+                  <button type="button" data-size="53" aria-pressed="false">53px</button>
+                  <button type="button" data-size="64" aria-pressed="false">64px</button>
+                </div>
+              </div>
+              <div class="c-field c-field--diff">
+                <span class="c-field__label">Pending diff</span>
+                <div class="v-diff" id="vDiff"><span class="empty">No changes.</span></div>
+              </div>
+              <div class="v-actions">
+                <button class="btn btn--accent btn--block c-runbtn" id="applyBtnSide" type="button" disabled>Apply change</button>
+                <button class="c-secondary" id="cancelBtnSide" type="button" disabled>Cancel</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="product">
+      <div class="sec-head reveal">
+        <div>
+          <h2>Everything between the click<br>and the <span>source edit.</span></h2>
+        </div>
+        <p class="sec-head__side">One local editor for copy, classes and props. Shows the old and new source before a visual edit writes.</p>
+      </div>
+
+      <div class="features">
+        <article class="fcard fcard--import reveal" id="click">
+          <div class="fcard__copy">
+            <h3>Click the page. Find the line.</h3>
+            <p>Pick an element in the preview or tree. Vised opens its file, line and class. Loops and expressions are flagged, not guessed.</p>
+          </div>
+          <div class="resolver">
+            <div class="resolver__flow" aria-hidden="true">
+              <div class="resolver__node"><span class="resolver__cap">Preview</span><b>h1.hero-title</b><i>clicked</i></div>
+              <span class="resolver__arrow">→</span>
+              <div class="resolver__node is-src"><span class="resolver__cap">Source</span><b>index.astro</b><i>line 14</i></div>
+            </div>
+            <div class="resolver__rows" id="resolveLog">
+              <div><span>✓</span> Source node <em>index.astro:14</em></div>
+              <div><span>✓</span> Class token <em>hero-title text-[40px]</em></div>
+              <div><span>✓</span> Props and loops <em>none</em></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="fcard fcard--code reveal">
+          <h3>Every edit has one route.</h3>
+          <p>Copy edits text. Tailwind edits class tokens. Plain HTML edits inline styles. Hide adds <code>display: none</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span>index.astro</span><button id="copyBtn" type="button" aria-label="Copy diff">Copy</button></div>
+            <pre><code><span class="c-dim">- </span><span class="c-blue">&lt;h1</span> <span class="c-acc">class</span>=<span class="c-old">"hero-title text-[40px]"</span><span class="c-blue">&gt;</span>
+<span class="c-green">+ </span><span class="c-blue">&lt;h1</span> <span class="c-acc">class</span>=<span class="c-green">"hero-title text-[53px]"</span><span class="c-blue">&gt;</span>
+  Click the page. Edit the file.
+<span class="c-dim">  &lt;/h1&gt;</span></code></pre>
+          </div>
+        </article>
+
+        <article class="fcard fcard--similar reveal">
+          <h3>Live preview, mapped to source.</h3>
+          <p>Use Connect dev server to load your already-running site. The dev-only plugin maps clicks to <code>.astro</code> and <code>.tsx</code> lines. Static preview works offline.</p>
+          <div class="simmap" aria-hidden="true">
+            <svg viewBox="0 0 480 220" fill="none">
+              <defs>
+                <radialGradient id="mapGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--accent)" stop-opacity=".2"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+              </defs>
+              <rect x=".5" y=".5" width="479" height="219" rx="12" fill="url(#mapGlow)" stroke="rgba(255,255,255,.08)"/>
+              <path d="M0 55h480M0 110h480M0 165h480M120 0v220M240 0v220M360 0v220" stroke="rgba(255,255,255,.05)"/>
+              <rect x="26" y="62" width="132" height="94" rx="10" fill="#0B0B0E" stroke="rgba(255,255,255,.14)"/>
+              <text x="38" y="84" font-family="Geist Mono, monospace" font-size="13" fill="#7B7B82">DEV SERVER</text>
+              <text x="38" y="105" font-family="Geist Mono, monospace" font-size="13" fill="#E8E8EA">localhost:4321</text>
+              <rect x="38" y="117" width="106" height="24" rx="6" fill="#111316" stroke="rgba(var(--accent-rgb),.25)"/>
+              <circle cx="50" cy="129" r="3" fill="var(--accent)"/>
+              <text x="58" y="134" font-family="Geist Mono, monospace" font-size="13" fill="var(--accent-hi)">live page</text>
+              <path d="M160 109h38" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 5"/>
+              <path d="M194 104l6 5-6 5" stroke="#8A8A90" stroke-linecap="round" stroke-linejoin="round"/>
+                            <circle cx="240" cy="109" r="44" stroke="rgba(var(--accent-rgb),.35)" stroke-dasharray="4 6"/>
+              <circle cx="240" cy="109" r="24" fill="#06130A"/>
+
+              <path transform="translate(226.8 94.7) scale(0.55)" fill="var(--accent)" fill-rule="nonzero" d="M4 6 24 26 44 6V16L24 36L4 16ZM7 40H41C42.66 40 44 41.34 44 43C44 44.66 42.66 46 41 46H7C5.34 46 4 44.66 4 43C4 41.34 5.34 40 7 40Z"/>
+              <path d="M286 109h38" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 5"/>
+              <path d="M320 104l6 5-6 5" stroke="#8A8A90" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="332" y="50" width="122" height="118" rx="10" fill="#0B0B0E" stroke="rgba(255,255,255,.14)"/>
+              <text x="346" y="72" font-family="Geist Mono, monospace" font-size="13" fill="#7B7B82">SOURCE</text>
+              <text x="346" y="94" font-family="Geist Mono, monospace" font-size="13" fill="#E8E8EA">index.astro</text>
+              <rect x="344" y="104" width="98" height="24" rx="4" fill="rgba(var(--accent-rgb),.12)" stroke="rgba(var(--accent-rgb),.4)"/>
+              <text x="352" y="121" font-family="Geist Mono, monospace" font-size="13" fill="var(--accent-hi)">line 14</text>
+              <text x="26" y="202" font-family="Geist Mono, monospace" font-size="13" fill="#6F6F76">DEV SERVER → VISED OVERLAY → SOURCE LINE</text>
+            </svg>
+          </div>
+        </article>
+
+        <article class="fcard fcard--type reveal">
+          <h3>Tailwind tokens, not inline styles.</h3>
+          <p>Size, spacing and colour edits change Tailwind classes. <code>@theme</code> tokens edit your CSS. No inline fallback.</p>
+          <div class="tokenpad" aria-hidden="true">
+            <div class="tokenpad__head"><span>class</span><code>hero-title text-[53px]</code></div>
+            <div class="tokenpad__row"><span>SIZE</span><code>text-[53px]</code><em>53px</em></div>
+            <div class="tokenpad__row"><span>SPACING</span><code>p-[24px]</code><em>24px</em></div>
+            <div class="tokenpad__row"><span>RADIUS</span><code>rounded-[12px]</code><em>12px</em></div>
+            <div class="tokenpad__row"><span>COLOR</span><code>bg-[#71D083]</code><em>#71D083</em></div>
+          </div>
+        </article>
+
+        <article class="fcard fcard--local reveal">
+          <div class="fcard__copy">
+            <h3>Your project stays local.</h3>
+            <p>Vised runs on your computer. Open a folder, edit files or export a ZIP. No cloud and no account.</p>
+          </div>
+          <div class="localcard">
+            <div class="localcard__pulse"><i></i><i></i><i></i></div>
+            <strong>0</strong>
+            <span>bytes uploaded</span>
+            <div class="localcard__rows">
+              <div><span>File edits</span><b>your folder</b></div>
+              <div><span>Export</span><b>local ZIP</b></div>
+              <div><span>Live preview</span><b>your dev server</b></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="workflow" id="workflow" aria-labelledby="workflow-title">
+      <div class="workflow__inner reveal">
+        <div class="workflow__head">
+          <h2 id="workflow-title">Three steps.<br><span>Zero blind edits.</span></h2>
+          <p class="workflow__lede">Open a file. Pick an element. Review the change, then save.</p>
+        </div>
+        <div class="workflow__panel">
+          <div class="workflow__copy">
+            <div class="workflow__steps">
+              <div class="workflow__step is-active" id="wf-step-1" role="tabpanel" aria-labelledby="wf-tab-1" data-step="1">
+                <span class="workflow__state"><i></i> Step 01 · Open</span>
+                <h3>Open your project</h3>
+                <p>Open an HTML or Astro file, or a folder. Add assets or connect a dev server when needed.</p>
+                <div class="workflow__bar" aria-hidden="true"><i></i></div>
+              </div>
+              <div class="workflow__step" id="wf-step-2" role="tabpanel" aria-labelledby="wf-tab-2" data-step="2" hidden>
+                <span class="workflow__state"><i></i> Step 02 · Select</span>
+                <h3>Click the element</h3>
+                <p>Pick an element in the preview or tree. Vised shows its file, line and class.</p>
+                <div class="workflow__bar" aria-hidden="true"><i></i></div>
+              </div>
+              <div class="workflow__step" id="wf-step-3" role="tabpanel" aria-labelledby="wf-tab-3" data-step="3" hidden>
+                <span class="workflow__state"><i></i> Step 03 · Apply</span>
+                <h3>Review and apply</h3>
+                <p>Review the old and new source. Apply writes the file. Cancel writes nothing.</p>
+                <div class="workflow__bar" aria-hidden="true"><i></i></div>
+              </div>
+            </div>
+          </div>
+          <div class="workflow__visual" aria-hidden="true">
+            <div class="workflow__scene is-active" data-scene="1">
+              <div class="wf-panel">
+                <div class="wf-panel__head"><span>Open project</span><span class="wf-panel__tag">Folder</span></div>
+                <div class="wf-file wf-file--active"><span class="wf-file__ic">◇</span><div><b>index.astro</b><em>src/pages</em></div><span class="wf-file__state">Open</span></div>
+                <div class="wf-file"><span class="wf-file__ic">◇</span><div><b>Layout.astro</b><em>src/layouts</em></div></div>
+                <div class="wf-file"><span class="wf-file__ic">◇</span><div><b>global.css</b><em>src/styles</em></div></div>
+                <div class="wf-drop"><span>+</span> Drop assets here</div>
+              </div>
+            </div>
+            <div class="workflow__scene" data-scene="2" hidden>
+              <div class="wf-panel">
+                <div class="wf-panel__head"><span>Preview</span><span class="wf-panel__tag">Click to select</span></div>
+                <div class="wf-pick">
+                  <span class="wf-pick__label">.hero-title <em>index.astro:14</em></span>
+                  <strong>Build it right<br>on the page.</strong>
+                </div>
+                <p class="wf-preview__note">Click any element to jump to its source.</p>
+              </div>
+            </div>
+            <div class="workflow__scene" data-scene="3" hidden>
+              <div class="wf-panel">
+                <div class="wf-panel__head"><span>Pending diff</span><span class="wf-panel__tag">1 file</span></div>
+                <div class="wf-diff">
+                  <div class="wf-diff__row wf-diff__row--del"><em>−</em><code>&lt;h1 class="hero__title"&gt;</code></div>
+                  <div class="wf-diff__row wf-diff__row--add"><em>+</em><code>&lt;h1 class="hero__title hero__title--xl"&gt;</code></div>
+                </div>
+                <div class="wf-diff__actions"><span class="wf-diff__apply">Apply change</span><span class="wf-diff__cancel">Cancel</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="workflow__tabs" role="tablist" aria-label="Workflow steps">
+            <button class="workflow__tab is-active" id="wf-tab-1" type="button" role="tab" aria-selected="true" aria-controls="wf-step-1" data-tab="1">Open</button>
+            <button class="workflow__tab" id="wf-tab-2" type="button" role="tab" aria-selected="false" aria-controls="wf-step-2" data-tab="2" tabindex="-1">Select</button>
+            <button class="workflow__tab" id="wf-tab-3" type="button" role="tab" aria-selected="false" aria-controls="wf-step-3" data-tab="3" tabindex="-1">Apply</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section devsetup" id="dev-server" aria-labelledby="devsetup-title">
+      <div class="devsetup__inner reveal">
+        <div class="devsetup__head">
+          <h2 id="devsetup-title">Connect Vised to your<br><span>Astro dev server.</span></h2>
+          <p class="devsetup__lede">Your Astro server runs the site. Vised connects to it for live preview and source mapping.</p>
+        </div>
+        <div class="devsetup__panel">
+          <div class="devsetup__copy">
+            <ol class="devsetup__steps">
+            <li class="devsetup__item is-active" data-step="1">
+              <button class="devsetup__step" id="devbtn-1" type="button" aria-expanded="true" aria-controls="devstep-1"><i aria-hidden="true"></i><span class="devsetup__no">01</span><span class="devsetup__step-title">Start your Astro project</span></button>
+              <div class="devsetup__step-body" id="devstep-1" role="region" aria-labelledby="devbtn-1">
+                <div class="devsetup__step-inner">
+                  <p>Run <code>npm run dev</code> in your Astro project. It serves <code>http://localhost:4321</code>.</p>
+                  <div class="devsetup__bar" aria-hidden="true"><i></i></div>
+                </div>
+              </div>
+            </li>
+            <li class="devsetup__item" data-step="2">
+              <button class="devsetup__step" id="devbtn-2" type="button" aria-expanded="false" aria-controls="devstep-2"><i aria-hidden="true"></i><span class="devsetup__no">02</span><span class="devsetup__step-title">Add the Vised dev plugin</span></button>
+              <div class="devsetup__step-body" id="devstep-2" role="region" aria-labelledby="devbtn-2">
+                <div class="devsetup__step-inner">
+                  <p>Download <code>vised-dev.mjs</code> from the Connect dev server dialog. Put it in your Astro project and add <code>vite: { plugins: [vised()] }</code> to <code>astro.config.mjs</code>.</p>
+                  <div class="devsetup__bar" aria-hidden="true"><i></i></div>
+                </div>
+              </div>
+            </li>
+            <li class="devsetup__item" data-step="3">
+              <button class="devsetup__step" id="devbtn-3" type="button" aria-expanded="false" aria-controls="devstep-3"><i aria-hidden="true"></i><span class="devsetup__no">03</span><span class="devsetup__step-title">Restart your Astro dev server</span></button>
+              <div class="devsetup__step-body" id="devstep-3" role="region" aria-labelledby="devbtn-3">
+                <div class="devsetup__step-inner">
+                  <p>Restart after you change the config so the plugin is active.</p>
+                  <div class="devsetup__bar" aria-hidden="true"><i></i></div>
+                </div>
+              </div>
+            </li>
+            <li class="devsetup__item" data-step="4">
+              <button class="devsetup__step" id="devbtn-4" type="button" aria-expanded="false" aria-controls="devstep-4"><i aria-hidden="true"></i><span class="devsetup__no">04</span><span class="devsetup__step-title">Connect in Vised</span></button>
+              <div class="devsetup__step-body" id="devstep-4" role="region" aria-labelledby="devbtn-4">
+                <div class="devsetup__step-inner">
+                  <p>Click <strong>Connect dev server</strong> and enter <code>http://localhost:4321</code>.</p>
+                  <div class="devsetup__bar" aria-hidden="true"><i></i></div>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
+        <div class="devsetup__visual">
+          <div class="devsetup__scene" data-scene="1" aria-hidden="true">
+            <div class="devsetup__visual-head"><span>Start Astro</span></div>
+            <div class="devsetup__node">
+              <div class="devsetup__node-top"><span class="devsetup__node-tag">Your Astro project</span><span class="devsetup__state"><i></i> Running</span></div>
+              <strong>localhost:4321</strong>
+              <code>npm run dev</code>
+            </div>
+          </div>
+          <div class="devsetup__scene" data-scene="2" aria-hidden="true" hidden>
+            <div class="devsetup__visual-head"><span>Add plugin</span></div>
+            <div class="devsetup__file">
+              <div class="devsetup__file-top"><span class="devsetup__node-tag">Your Astro project</span><span class="devsetup__state"><i></i> Added</span></div>
+              <div class="devsetup__file-row"><span class="devsetup__file-ic">JS</span><div><b>vised-dev.mjs</b><span>Placed in your project</span></div></div>
+            </div>
+            <div class="devsetup__config">
+              <span class="devsetup__config-file">astro.config.mjs</span>
+              <pre class="devsetup__code"><span class="devsetup__code-dim">export default defineConfig({</span>
+  vite: { plugins: [vised()] }
+<span class="devsetup__code-dim">})</span></pre>
+            </div>
+          </div>
+          <div class="devsetup__scene" data-scene="3" aria-hidden="true" hidden>
+            <div class="devsetup__visual-head"><span>Restart</span></div>
+            <div class="devsetup__node devsetup__node--vised">
+              <div class="devsetup__node-top"><span class="devsetup__node-tag">Astro dev server</span><span class="devsetup__state"><i></i> Restarted</span></div>
+              <strong>Plugin is active</strong>
+              <code>loaded from astro.config.mjs</code>
+            </div>
+          </div>
+          <div class="devsetup__scene" data-scene="4" aria-hidden="true" hidden>
+            <div class="devsetup__visual-head"><span>Connect</span></div>
+            <div class="devsetup__node">
+              <div class="devsetup__node-top"><span class="devsetup__node-tag">Your Astro project</span><span class="devsetup__state"><i></i> Running</span></div>
+              <strong>localhost:4321</strong>
+              <code>npm run dev</code>
+            </div>
+            <div class="devsetup__connector">
+              <div class="devsetup__plugin">
+                <span class="devsetup__plugin-ic"><svg class="icon" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg></span>
+                <div><b>vised-dev.mjs</b><span>Marks clicks with source lines</span></div>
+              </div>
+            </div>
+            <div class="devsetup__node devsetup__node--vised">
+              <div class="devsetup__node-top"><span class="devsetup__node-tag">Vised preview</span><span class="devsetup__state"><i></i> Connected</span></div>
+              <strong>Real page in iframe</strong>
+              <code>data-vised-src="file:line:col"</code>
+            </div>
+          </div>
+          <div class="devsetup__notes">
+            <div class="devsetup__note">
+              <span class="devsetup__note-ic" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
+              <p><strong>No plugin?</strong> The live page loads, but clicks do not select elements.</p>
+            </div>
+            <div class="devsetup__note">
+              <span class="devsetup__note-ic" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+              <p><strong>No dev server?</strong> The static preview works offline as the fallback.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="section limits" id="limits" aria-labelledby="limits-title">
+      <div class="sec-head reveal">
+        <div>
+          <h2 id="limits-title">Know where<br><span>Vised stops.</span></h2>
+        </div>
+      </div>
+      <div class="limits__grid">
+        <article class="limit-card reveal">
+          <div class="limit-card__top">
+            <span class="limit-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg></span>
+          </div>
+          <h3>Not an IDE</h3>
+          <p>Keep VS Code or Cursor for logic and refactors. Vised edits copy, visibility, fonts and sizes.</p>
+        </article>
+        <article class="limit-card reveal">
+          <div class="limit-card__top">
+            <span class="limit-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
+          </div>
+          <h3>Static preview has limits</h3>
+          <p>The static preview does not run Astro, React or Tailwind. Use Connect dev server for the real page.</p>
+        </article>
+        <article class="limit-card reveal">
+          <div class="limit-card__top">
+            <span class="limit-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span>
+          </div>
+          <h3>Loops change every item</h3>
+          <p>An element inside an Astro loop changes every item. Vised warns before you apply.</p>
+        </article>
+        <article class="limit-card reveal">
+          <div class="limit-card__top">
+            <span class="limit-card__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          </div>
+          <h3>No guessing</h3>
+          <p>Copy from data or expressions, and classes built from code, are blocked with a reason. Vised adds no inline override.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq">
+      <div class="faq__grid">
+        <div class="faq__intro reveal">
+          <h2>Common<br>questions.</h2>
+          <p>How Vised works with your files.</p>
+        </div>
+        <div class="faq__list reveal">
+          <details open><summary>Is my project private?<span></span></summary><p>Vised runs on your computer. It edits files in the folder you choose, or exports a ZIP. No account and no upload.</p></details>
+          <details><summary>What files can I edit?<span></span></summary><p>HTML, Astro, and React <code>.jsx</code> / <code>.tsx</code> host elements. React supports plain text and string props. Component props edit at the use site.</p></details>
+          <details><summary>How does the preview work?<span></span></summary><p>Static preview works offline as a fallback. For the real page, use <strong>Connect dev server</strong> with the Vised dev plugin. <a href="#dev-server">See the dev server setup</a>.</p></details>
+          <details><summary>How are changes saved?<span></span></summary><p>Visual edits wait as a pending diff. Apply writes files opened from disk; otherwise use Export ZIP. Cancel writes nothing. Code-pane edits write directly.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-title">
+      <div class="cta__inner reveal">
+        <div class="cta__copy">
+          <h2 id="cta-title">Finish the page.<br><span>Skip the prompt.</span></h2>
+          <p>Edit the copy, classes and props. Keep the logic in your editor.</p>
+          <div class="cta__actions">
+            <a class="btn btn--white btn--lg" href="/app/">Try the app</a>
+            <a class="btn btn--ghost btn--lg" href="https://github.com/thesamyadeep" target="_blank" rel="noopener">GitHub</a>
+          </div>
+        </div>
+        <div class="cta__result" aria-hidden="true">
+          <div class="cta__art">
+            <div class="cta__art-page">
+              <span class="cta__art-line cta__art-line--lg"></span>
+              <span class="cta__art-sel"><i></i></span>
+              <span class="cta__art-line"></span>
+              <span class="cta__art-line cta__art-line--sm"></span>
+              <span class="cta__art-cursor"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="#0B0B0D" stroke-width="1.5" stroke-linejoin="round" d="M5 3l14 8-6.2 1.6L9.8 19z"/></svg></span>
+              <span class="cta__art-badge"><svg class="icon" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <a class="brand" href="#top" aria-label="Vised home"><svg class="brand__mark" viewBox="4 6 40 40" aria-hidden="true"><path fill="currentColor" d="M4 6 24 26 44 6V16L24 36L4 16ZM7 40H41C42.66 40 44 41.34 44 43C44 44.66 42.66 46 41 46H7C5.34 46 4 44.66 4 43C4 41.34 5.34 40 7 40Z"/></svg><span class="brand__name">vised</span></a>
+        <p>Visual editor for HTML, Astro and React files.</p>
+      </div>
+      <div class="footer__cols">
+        <div><h4>Product</h4><a href="#product">Features</a><a href="/app/">Demo</a><a href="#workflow">Workflow</a></div>
+        <div><h4>More</h4><a href="#limits">Limits</a><a href="#faq">FAQ</a><a href="https://github.com/thesamyadeep" target="_blank" rel="noopener">GitHub</a></div>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© 2026 Vised</span>
+      <div class="footer__bottom-right">
+        <span class="footer__credit">Made by <a href="https://samyadeep.com" target="_blank" rel="noopener">Samyadeep</a></span>
+        <a class="footer__top" href="#top" aria-label="Back to top" title="Back to top"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
