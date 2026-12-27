@@ -61,3 +61,13 @@ The repository is set up for Cloudflare Pages:
 - Output directory: `pages-dist`
 
 After deployment, the root redirects to `/site/` for the landing page, and the app runs at `/app/`.
+
+## License
+
+### GNU General Public License v3.0 (GPL-3.0)
+
+This program is free software: you are free to redistribute and modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+
+This software is provided "as is", without warranty of any kind, express or implied, including but not limited to the warranties of merchantability, fitness for a particular purpose, and noninfringement.
+
+Refer to the full text of the [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) for detailed terms.
