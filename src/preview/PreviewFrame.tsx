@@ -12,6 +12,7 @@ import { Plug, Unplug } from 'lucide-react'
 
 const VIEWPORTS: { id: string; label: string; width: number | null }[] = [
   { id: 'fit', label: 'Fit', width: null },
+  { id: 'wide', label: '1440', width: 1440 },
   { id: 'desktop', label: '1280', width: 1280 },
   { id: 'tablet', label: '768', width: 768 },
   { id: 'mobile', label: '375', width: 375 },
@@ -23,6 +24,8 @@ const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.
 
 export function PreviewFrame() {
   const source = useStore((s) => s.source)
+  const pendingEdit = useStore((s) => s.pendingEdit)
+  const previewSource = pendingEdit ? pendingEdit.source : source
   const kind = useStore((s) => s.kind)
   const hasDoc = useStore((s) => s.parsed !== null)
   const epoch = useStore((s) => s.iframeEpoch)
@@ -56,23 +59,33 @@ export function PreviewFrame() {
 
   const doc = useMemo(() => {
     if (!hasDoc) return ''
-    return buildPreviewDoc(source, kind, (url) => {
-      const st = useStore.getState()
-      const key = resolveAssetUrl(st.assets, docDirOf(st.docKey), url)
+    const st = useStore.getState()
+    const dir = docDirOf(st.docKey)
+    const assetMap: Record<string, string> = {}
+    for (const [key, url] of st.assetUrls) assetMap[key] = url
+    return buildPreviewDoc(previewSource, kind, (url) => {
+      const key = resolveAssetUrl(st.assets, dir, url)
       return key ? st.assetUrls.get(key) ?? null : null
-    }, OVERLAY_JS)
-  }, [source, kind, hasDoc, assetUrls, docKey])
+    }, OVERLAY_JS, assetMap, dir)
+  }, [previewSource, kind, hasDoc, assetUrls, docKey])
 
   useEffect(() => {
-    if (typeof viewport !== 'number') {
-      setZoom(1)
-      return
-    }
     const area = canvasAreaRef.current
+    const applyFit = () => {
+      if (typeof viewport !== 'number') {
+        setZoom(1)
+        return
+      }
+      if (!area) return
+      const avail = area.clientWidth - 28
+      const fit = avail > 0 ? Math.min(1, avail / viewport) : 1
+      setZoom(Math.max(ZOOM_STEPS[0], Math.round(fit * 100) / 100))
+    }
+    applyFit()
     if (!area) return
-    const avail = area.clientWidth - 28
-    const fit = avail > 0 ? Math.min(1, avail / viewport) : 1
-    setZoom(Math.max(ZOOM_STEPS[0], Math.round(fit * 100) / 100))
+    const ro = new ResizeObserver(applyFit)
+    ro.observe(area)
+    return () => ro.disconnect()
   }, [viewport])
 
   const zoomIn = () => setZoom((z) => ZOOM_STEPS.find((s) => s > z + 0.001) ?? z)

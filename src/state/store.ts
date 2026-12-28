@@ -102,7 +102,9 @@ interface VisedState {
   packageClasses: Record<string, string>
   themeVars: ThemeVar[]
   pendingEdit: PendingEdit | null
+  pendingEdits: PendingEdit[]
   pendingAsset: PendingAsset | null
+  diffOpen: boolean
   devUrl: string | null
   devLive: boolean
   computed: { inline: string; styles: Record<string, string> | null; ctx?: { ownFontSize: number | null; parentFontSize: number | null; rootFontSize: number | null } } | null
@@ -133,6 +135,8 @@ interface VisedState {
   propose(source: string, label: string, opts?: { select?: NodePath | null }): void
   applyPending(): void
   cancelPending(): void
+  openDiff(): void
+  closeDiff(): void
   undo(): void
   redo(): void
   select(path: NodePath | null, origin?: 'canvas' | 'other'): void
@@ -227,12 +231,19 @@ export const useStore = create<VisedState>((set, get) => {
     if (f) f()
   }
 
+  const effectiveDoc = () => {
+    const { source, parsed, kind, pendingEdit } = get()
+    if (!pendingEdit) return { source, parsed }
+    return { source: pendingEdit.source, parsed: parseDocument(pendingEdit.source, kind) }
+  }
+
   const acceptPending = (): PendingEdit | null => {
     const p = get().pendingEdit
     if (!p) return null
-    set({ pendingEdit: null })
+    const count = get().pendingEdits.length
+    set({ pendingEdit: null, pendingEdits: [], diffOpen: false })
     finalize(p.source, p.select ? { selected: p.select, selectOrigin: 'other' } : {})
-    pushHistory(p.source, p.label)
+    pushHistory(p.source, count > 1 ? `${count} pending edits` : p.label)
     void get().refreshTokens()
     return p
   }
@@ -278,7 +289,9 @@ export const useStore = create<VisedState>((set, get) => {
     packageClasses: {},
     themeVars: [],
     pendingEdit: null,
+    pendingEdits: [],
     pendingAsset: null,
+    diffOpen: false,
     devUrl: null,
     devLive: false,
     computed: null,
@@ -305,7 +318,7 @@ export const useStore = create<VisedState>((set, get) => {
         astroVersion, assetRoots: snap.assetRoots ?? [], docs: snap.docs ?? [],
         fileHandle: snap.fileHandle ?? null, dirHandle: snap.dirHandle ?? null,
         viewport: snap.viewport ?? 'fit', viewMode: snap.viewMode ?? 'preview',
-        selected: null, computed: null, dirty: false,
+        selected: null, computed: null, dirty: snap.dirty ?? false,
         iframeEpoch: get().iframeEpoch + 1,
       })
       finalize(snap.source)
@@ -332,7 +345,7 @@ export const useStore = create<VisedState>((set, get) => {
     },
 
     persistSession() {
-      const { fileName, docKey, kind, source, assets, assetRoots, docs, fileHandle, dirHandle, viewport, viewMode, history, histIndex, parsed } = get()
+      const { fileName, docKey, kind, source, assets, assetRoots, docs, fileHandle, dirHandle, viewport, viewMode, history, histIndex, parsed, dirty } = get()
       if (!parsed && !fileName) return
       const trimmed = history.slice(-50)
       const offset = history.length - trimmed.length
@@ -345,6 +358,7 @@ export const useStore = create<VisedState>((set, get) => {
         viewport, viewMode,
         history: trimmed,
         histIndex: Math.max(0, histIndex - offset),
+        dirty,
       }
       void saveSession(snapshot)
     },
@@ -357,7 +371,7 @@ export const useStore = create<VisedState>((set, get) => {
         fileHandle: null, dirHandle: null, assets: new Map(), assetUrls: new Map(),
         assetRoots: [], docs: [], selected: null, computed: null, viewport: 'fit',
         tokens: EMPTY_TOKENS, astroVersion: null, astroMarks: new Map(), astroExprs: [], unclosed: [],
-        componentHit: null, tailwind: null, tailwindClasses: [], packageClasses: {}, themeVars: [], pendingEdit: null, pendingAsset: null, devUrl: null, devLive: false,
+        componentHit: null, tailwind: null, tailwindClasses: [], packageClasses: {}, themeVars: [], pendingEdit: null, pendingEdits: [], pendingAsset: null, devUrl: null, devLive: false,
         viewMode: 'preview', history: [], histIndex: -1, iframeEpoch: get().iframeEpoch + 1,
         status: 'Session cleared.',
       })
@@ -517,7 +531,7 @@ export const useStore = create<VisedState>((set, get) => {
       }
       set({
         fileName: key.split('/').pop() ?? key, docKey: key, kind: kindOf(key), fileHandle: handle,
-        selected: null, computed: null, componentHit: null, pendingEdit: null, pendingAsset: null, iframeEpoch: get().iframeEpoch + 1,
+        selected: null, computed: null, componentHit: null, pendingEdit: null, pendingEdits: [], pendingAsset: null, diffOpen: false, iframeEpoch: get().iframeEpoch + 1,
       })
       finalize(text)
       set({ history: [{ source: text, label: 'open' }], histIndex: 0, dirty: false })
@@ -527,7 +541,7 @@ export const useStore = create<VisedState>((set, get) => {
     setCode(text) {
       const { source } = get()
       if (text === source) return
-      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingAsset: null })
+      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingEdits: [], pendingAsset: null })
       finalize(text)
       pushHistory(text, 'code edit')
       void get().refreshTokens()
@@ -539,16 +553,19 @@ export const useStore = create<VisedState>((set, get) => {
     },
 
     propose(source, label, opts) {
-      const { source: cur, pendingEdit, pendingAsset, selected } = get()
+      const { pendingAsset, pendingEdits, selected } = get()
+      const cur = get().pendingEdit?.source ?? get().source
       if (source === cur) return
-      if (pendingEdit || pendingAsset) {
-        set({ status: 'Apply or cancel the pending change first.' })
+      if (pendingAsset) {
+        set({ status: 'Apply or cancel the pending file change first.' })
         return
       }
       const d = diffSnippets(cur, source)
+      const entry: PendingEdit = { label, source, oldText: d.oldText, newText: d.newText, select: opts?.select ?? selected }
       set({
-        pendingEdit: { label, source, oldText: d.oldText, newText: d.newText, select: opts?.select ?? selected },
-        status: `Check the change (${label}): compare old and new source text, then click Apply.`,
+        pendingEdit: entry,
+        pendingEdits: [...pendingEdits, entry],
+        status: `Pending change ${pendingEdits.length + 1} (${label}). Review the diff, then click Apply.`,
       })
     },
 
@@ -563,9 +580,17 @@ export const useStore = create<VisedState>((set, get) => {
       }
     },
 
+    openDiff() {
+      set({ diffOpen: true, viewMode: 'code' })
+    },
+
+    closeDiff() {
+      set({ diffOpen: false })
+    },
+
     cancelPending() {
       if (!get().pendingEdit) return
-      set({ pendingEdit: null, status: 'Pending change cancelled. Nothing was written.' })
+      set({ pendingEdit: null, pendingEdits: [], diffOpen: false, status: 'Pending change cancelled. Nothing was written.' })
     },
 
     async setReactText(value) {
@@ -624,7 +649,7 @@ export const useStore = create<VisedState>((set, get) => {
         await writeFile(handle, p.nextText)
         const updated = new Map(assets)
         updated.set(p.key, new File([p.nextText], p.key.split('/').pop() ?? 'file.tsx', { type: 'text/plain' }))
-        set({ pendingAsset: null, assets: updated })
+        set({ pendingAsset: null, assets: updated, diffOpen: false })
         const src = get().componentHit?.src
         if (src) await get().inspectComponentHit(src)
         set({ status: `Saved ${p.label} to ${p.key}. Live preview reloads with the change.` })
@@ -635,12 +660,12 @@ export const useStore = create<VisedState>((set, get) => {
 
     cancelPendingAsset() {
       if (!get().pendingAsset) return
-      set({ pendingAsset: null, status: 'Pending change cancelled. Nothing was written.' })
+      set({ pendingAsset: null, diffOpen: false, status: 'Pending change cancelled. Nothing was written.' })
     },
 
     undo() {
       flushPendingCode()
-      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingAsset: null })
+      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingEdits: [], pendingAsset: null })
       const { history, histIndex } = get()
       if (histIndex <= 0) return
       const entry = history[histIndex - 1]
@@ -651,7 +676,7 @@ export const useStore = create<VisedState>((set, get) => {
 
     redo() {
       flushPendingCode()
-      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingAsset: null })
+      if (get().pendingEdit || get().pendingAsset) set({ pendingEdit: null, pendingEdits: [], pendingAsset: null })
       const { history, histIndex } = get()
       if (histIndex >= history.length - 1) return
       const entry = history[histIndex + 1]
@@ -668,7 +693,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     setAttr(name, value) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const next = patcher.setAttrByPath(source, parsed, selected, name, value)
       if (next !== null) get().propose(next, `set ${name}`)
@@ -676,7 +702,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     setAllAttrs(attrs) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const next = patcher.setAllAttrs(source, parsed, selected, attrs)
       if (next !== null) get().propose(next, 'edit attributes')
@@ -684,7 +711,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     setTextContent(text) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode) return
@@ -707,7 +735,7 @@ export const useStore = create<VisedState>((set, get) => {
 
     setTextChild(path, childIndex, text) {
       flushPendingCode()
-      const { source, parsed } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed) return
       const vnode = resolvePath(parsed.roots, path)
       if (!vnode || vnode.kind !== 'element') return
@@ -722,7 +750,7 @@ export const useStore = create<VisedState>((set, get) => {
 
     patchTextContent(path, text) {
       flushPendingCode()
-      const { source, parsed } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed) return
       const vnode = resolvePath(parsed.roots, path)
       if (!vnode || vnode.kind !== 'element' || vnode.endTagStart === null) return
@@ -735,7 +763,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     deleteNode() {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected || selected.length === 0) return
       if (parsed.htmlWrap && selected.length <= 1) { set({ status: 'Cannot delete the root <html> element.' }); return }
       const vnode = resolvePath(parsed.roots, selected)
@@ -745,7 +774,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     duplicateNode() {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return
@@ -753,7 +783,8 @@ export const useStore = create<VisedState>((set, get) => {
     },
 
     copyNode() {
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return
@@ -762,7 +793,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     pasteNode() {
       flushPendingCode()
-      const { source, parsed, selected, clipboard } = get()
+      const { selected, clipboard } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) { set({ status: 'Select an element to paste next to.' }); return }
       if (!clipboard) { set({ status: 'Clipboard is empty — copy an element first (Ctrl+C).' }); return }
       const vnode = resolvePath(parsed.roots, selected)
@@ -776,7 +808,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     insertElement(presetId) {
       flushPendingCode()
-      const { source, parsed, selected, insertPosition } = get()
+      const { selected, insertPosition } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) { set({ status: 'Select an element first, then insert.' }); return }
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return
@@ -794,7 +827,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     toggleHidden() {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return
@@ -814,7 +848,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     renameTag(tag) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return
@@ -826,7 +861,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     moveNode(dir) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const next = patcher.moveElement(source, parsed, selected, dir)
       if (next !== null) get().propose(next, 'move element')
@@ -956,7 +992,8 @@ export const useStore = create<VisedState>((set, get) => {
 
     setComponentProp(name, value) {
       flushPendingCode()
-      const { source, parsed, selected } = get()
+      const { selected } = get()
+      const { source, parsed } = effectiveDoc()
       if (!parsed || !selected) return
       const vnode = resolvePath(parsed.roots, selected)
       if (!vnode || vnode.kind !== 'element') return

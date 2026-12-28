@@ -411,9 +411,6 @@ export function Inspector() {
         </div>
         <ScrollArea className="insp-scroll size-auto flex-1" scrollbarGutter>
           <div className="insp-content">
-            <div className="insp-element-header">
-              <code>&lt;{vnode.rawTag}&gt;</code>
-            </div>
             <div className="insp-section">
               <div className="computed-hint">
                 This element is implied by the browser (it isn't written in the file), so it can't be
@@ -449,18 +446,7 @@ export function Inspector() {
         <div className="insp-content">
         {componentHit?.kind === 'react' && <ReactEditor key={'react:' + componentHit.src} />}
         <div className="insp-element-header">
-          {renaming ? (
-            <input
-              autoFocus
-              className="rename-input"
-              defaultValue={vnode.rawTag}
-              spellCheck={false}
-              onBlur={(e) => { renameTag(e.target.value.trim()); setRenaming(false) }}
-              onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(false) }}
-            />
-          ) : (
-            <code onClick={() => setRenaming(true)} title="Click to rename the tag">&lt;{vnode.rawTag}&gt;</code>
-          )}
+          <code>&lt;{vnode.rawTag}&gt;</code>
           <div className="element-actions">
             {isHidden
               ? <IconTip tip="Show element (removes display: none from inline style)" onClick={toggleHidden}><Eye /></IconTip>
@@ -509,6 +495,22 @@ export function Inspector() {
               ]}
             />
           </div>
+        </div>
+
+        <div className="insp-section">
+          <div className="insp-heading">Tag</div>
+          <Input
+            key={vnode.id + ':tag:' + vnode.rawTag}
+            size="sm" className="text-xs font-mono"
+            defaultValue={vnode.rawTag}
+            spellCheck={false}
+            placeholder="tag name"
+            onBlur={(e) => {
+              const v = e.target.value.trim()
+              if (v && v !== vnode.rawTag) renameTag(v)
+            }}
+            onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }}
+          />
         </div>
 
         <div className="insp-section">
@@ -563,12 +565,13 @@ export function Inspector() {
           <div className="insp-section">
             <div className="insp-heading">Text Content ({textChildren.length} piece{textChildren.length === 1 ? '' : 's'})</div>
             {textChildren.map(({ index, value, node }) => (
-              <div key={index} className="text-piece">
+              <div key={vnode.id + ':' + index} className="text-piece">
                 <div className="text-piece-label">text piece {index + 1}</div>
                 {hasExpressionInRange(astroExprs, node.start, node.end) ? (
                   <div className="insp-note">{exprNote(source.slice(node.start, node.end))}</div>
                 ) : (
                   <Textarea
+                    key={vnode.id + ':text:' + index}
                     className="text-editor"
                     defaultValue={(value ?? '').trim()}
                     spellCheck={false}

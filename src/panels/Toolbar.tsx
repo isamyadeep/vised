@@ -24,7 +24,7 @@ function TipButton({
 }
 
 const VIEW_MODES = [
-  { id: 'code', label: 'Code' },
+  { id: 'code', label: 'Changes' },
   { id: 'split', label: 'Split' },
   { id: 'preview', label: 'Preview' },
 ] as const
@@ -50,7 +50,7 @@ export function Toolbar() {
 
   return (
     <header className="toolbar">
-      <span className="brand"><BrandMark size={18} />vised</span>
+      <a className="brand" href="https://vised.pages.dev" target="_blank" rel="noreferrer" title="Open the Vised website"><BrandMark size={18} />vised</a>
       <TipButton tip="Open a folder (loads linked assets too)" onClick={loadFolder} disabled={!supportsFSA}>
         <FolderOpen />Open Folder
       </TipButton>

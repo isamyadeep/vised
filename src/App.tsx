@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from './state/store'
 import { Toolbar } from './panels/Toolbar'
 import { DomTree } from './panels/DomTree'
 import { CodePanel } from './panels/CodePanel'
 import { Inspector } from './panels/Inspector'
 import { PreviewFrame } from './preview/PreviewFrame'
+import { ChangesChip } from './panels/ChangesChip'
 import { supportsFSA } from './core/fsio'
 import { describeHit } from './core/components'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -30,6 +31,18 @@ function Welcome() {
   )
 }
 
+function usePanelWidth(storageKey: string, initial: number, min: number, max: number) {
+  const [width, setWidth] = useState(() => {
+    const saved = Number(localStorage.getItem(storageKey))
+    return Number.isFinite(saved) && saved > 0 ? Math.min(max, Math.max(min, saved)) : initial
+  })
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, String(Math.round(width))) } catch {}
+  }, [storageKey, width])
+  const setClamped = useCallback((w: number) => setWidth(Math.min(max, Math.max(min, w))), [min, max])
+  return [width, setClamped] as const
+}
+
 export function App() {
   const hasDoc = useStore((s) => s.parsed !== null)
   const viewMode = useStore((s) => s.viewMode)
@@ -49,6 +62,30 @@ export function App() {
   const loadDrop = useStore((s) => s.loadDrop)
   const loadDemo = useStore((s) => s.loadDemo)
   const [dragOver, setDragOver] = useState(false)
+  const [leftW, setLeftW] = usePanelWidth('vised:left-panel-width', 218, 170, 480)
+  const [rightW, setRightW] = usePanelWidth('vised:right-panel-width', 296, 250, 560)
+  const gridRef = useRef<HTMLElement>(null)
+
+  const startResize = (side: 'left' | 'right') => (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    const grid = gridRef.current
+    if (!grid) return
+    const rect = grid.getBoundingClientRect()
+    const move = (ev: PointerEvent) => {
+      if (side === 'left') setLeftW(ev.clientX - rect.left)
+      else setRightW(rect.right - ev.clientX)
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+    }
+    document.body.style.cursor = 'col-resize'
+    document.body.style.userSelect = 'none'
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
 
   useEffect(() => {
     if (new URLSearchParams(location.search).has('demo')) loadDemo()
@@ -61,7 +98,8 @@ export function App() {
     const relevant = (s: Snapshot, p: Snapshot) =>
       s.source !== p.source || s.assets !== p.assets || s.assetRoots !== p.assetRoots ||
       s.fileName !== p.fileName || s.docKey !== p.docKey || s.viewMode !== p.viewMode ||
-      s.viewport !== p.viewport || s.fileHandle !== p.fileHandle || s.dirHandle !== p.dirHandle
+      s.viewport !== p.viewport || s.fileHandle !== p.fileHandle || s.dirHandle !== p.dirHandle ||
+      s.dirty !== p.dirty
     const unsub = useStore.subscribe((s, p) => {
       if (!relevant(s, p)) return
       if (timer) clearTimeout(timer)
@@ -155,32 +193,6 @@ export function App() {
             errors. Vised will not auto-close them — add the closing tags in the code.
           </div>
         )}
-        {hasDoc && pendingEdit && (
-          <div className="banner pending">
-            <span className="pending-text">
-              <b>{pendingEdit.label}</b> — nothing is written yet. Old: <code>{pendingEdit.oldText || '(empty)'}</code>{' '}
-              New: <code>{pendingEdit.newText || '(empty)'}</code>
-            </span>
-            <Button
-              size="xs"
-              onClick={() => useStore.getState().applyPending()}
-              title={fileHandle ? 'Write the change to the file' : 'Apply in the editor (no file handle: use Export ZIP)'}
-            >
-              {fileHandle ? 'Apply & save' : 'Apply change'}
-            </Button>
-            <Button size="xs" variant="ghost" onClick={() => useStore.getState().cancelPending()}>Cancel</Button>
-          </div>
-        )}
-        {hasDoc && pendingAsset && (
-          <div className="banner pending">
-            <span className="pending-text">
-              <b>{pendingAsset.label}</b> in {pendingAsset.key} — nothing is written yet. Old: <code>{pendingAsset.oldText || '(empty)'}</code>{' '}
-              New: <code>{pendingAsset.newText || '(empty)'}</code>
-            </span>
-            <Button size="xs" onClick={() => void useStore.getState().applyPendingAsset()}>Apply change</Button>
-            <Button size="xs" variant="ghost" onClick={() => useStore.getState().cancelPendingAsset()}>Cancel</Button>
-          </div>
-        )}
         {hasDoc && componentHit && (
           <div className="banner info comp-hit">
             <span className="comp-hit-text">
@@ -212,15 +224,22 @@ export function App() {
           </div>
         )}
         {hasDoc ? (
-          <main className={'workspace mode-' + viewMode}>
+          <main
+            ref={gridRef}
+            className={'workspace mode-' + viewMode}
+            style={{ '--left-w': leftW + 'px', '--right-w': rightW + 'px' } as React.CSSProperties}
+          >
             <div className="panel-left"><DomTree /></div>
             {viewMode !== 'preview' && <div className="panel-code"><CodePanel /></div>}
             {viewMode !== 'code' && <div className="panel-preview"><PreviewFrame /></div>}
             <div className="panel-right"><Inspector /></div>
+            <div className="col-resizer left" onPointerDown={startResize('left')} title="Drag to resize the sidebar" />
+            <div className="col-resizer right" onPointerDown={startResize('right')} title="Drag to resize the inspector" />
           </main>
         ) : (
           <main className="workspace-empty"><Welcome /></main>
         )}
+        {hasDoc && <ChangesChip />}
         <footer className="status-bar">
           <span className="status-file">{fileName ?? 'no document'}</span>
           {dirty && <span className="status-dirty">● unsaved</span>}

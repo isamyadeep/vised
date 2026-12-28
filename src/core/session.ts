@@ -14,6 +14,7 @@ export interface SessionSnapshot {
   viewMode: 'split' | 'code' | 'preview'
   history: { source: string; label: string }[]
   histIndex: number
+  dirty?: boolean
 }
 
 const DB_NAME = 'vised'
