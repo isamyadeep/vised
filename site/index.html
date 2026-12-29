@@ -3,19 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vised — Visual editor for HTML, Astro, and React files</title>
-  <meta name="description" content="Vised is a local-first visual editor for existing HTML, Astro, and React files. Click an element to edit text, classes and props, hide or insert elements, and review the source diff. Save to disk or export a ZIP.">
+  <title>Vised · Visual editor for HTML, Astro, and React files</title>
+  <meta name="description" content="Local-first visual editor for your existing HTML, Astro and React files. Click an element to edit text, styles and images, then review the source diff.">
   <meta name="theme-color" content="#060607">
-  <meta property="og:title" content="Vised — Click the page. Edit the file.">
+  <meta property="og:title" content="Vised · Click the page. Edit the file.">
       <meta property="og:description" content="Edit the HTML, Astro and React files you already have. Click an element, change it, and save to disk.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/img/og-image.png">
+  <meta property="og:site_name" content="Vised">
+  <meta property="og:url" content="https://vised.pages.dev/">
+  <meta property="og:image" content="https://vised.pages.dev/assets/img/og-image.png">
+  <meta property="og:image:alt" content="Vised: click the page, edit the file">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Vised — Click the page. Edit the file.">
+  <meta name="twitter:title" content="Vised · Click the page. Edit the file.">
       <meta name="twitter:description" content="Edit the HTML, Astro and React files you already have. Click an element, change it, and save to disk.">
-  <meta name="twitter:image" content="assets/img/og-image.png">
+  <meta name="twitter:image" content="https://vised.pages.dev/assets/img/og-image.png">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/img/favicon.ico" sizes="32x32">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -517,8 +520,9 @@
         <div class="faq__list reveal">
           <details open><summary>Is my project private?<span></span></summary><p>Vised runs on your computer. It edits files in the folder you choose, or exports a ZIP. No account and no upload.</p></details>
           <details><summary>What files can I edit?<span></span></summary><p>HTML, Astro, and React <code>.jsx</code> / <code>.tsx</code> host elements. React supports plain text and string props. Component props edit at the use site.</p></details>
+          <details><summary>Can I change visuals, not only text?<span></span></summary><p>Yes. The Inspector has typography, classes, inline style and computed-style overrides, an Image section (replace the file, fit, width, height, radius) and Tailwind theme tokens. Image frames follow the new file’s aspect ratio.</p></details>
           <details><summary>How does the preview work?<span></span></summary><p>Static preview works offline as a fallback. For the real page, use <strong>Connect dev server</strong> with the Vised dev plugin. <a href="#dev-server">See the dev server setup</a>.</p></details>
-          <details><summary>How are changes saved?<span></span></summary><p>Visual edits wait as a pending diff. Apply writes files opened from disk; otherwise use Export ZIP. Cancel writes nothing. Code-pane edits write directly.</p></details>
+          <details><summary>How are changes saved?<span></span></summary><p>Visual edits wait as a pending diff. Apply writes files opened from disk; otherwise use Export ZIP. Cancel writes nothing. Code-pane edits write directly. A replaced image is copied into the same folder as the image it replaces.</p></details>
         </div>
       </div>
     </section>
