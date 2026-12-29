@@ -3,7 +3,7 @@ import { parseDocument, resolvePath, findPathByStart } from '../core/parse'
 import type { ParsedDoc, NodePath, VAttr, VNode } from '../core/types'
 import * as patcher from '../core/patcher'
 import {
-  supportsFSA, pickFolder, pickFile, filesFromDrop, writeFile,
+  supportsFSA, pickFolder, pickFile, filesFromDrop, writeFile, putFileBytes,
   docDirOf, resolveAssetUrl, getFileHandleByPath, buildPreviewUrls,
   type LoadedFolder, type LoadedFile,
 } from '../core/fsio'
@@ -124,6 +124,7 @@ interface VisedState {
   loadDrop(dt: DataTransfer): Promise<void>
   addAssetFolder(): Promise<void>
   mergeAssets(files: Map<string, File>, rootLabel: string): Promise<void>
+  replaceImage(file: File, dims?: { w: number; h: number } | null): Promise<string | null>
   loadDemo(): Promise<void>
   openDoc(key: string): Promise<void>
   restoreSession(): Promise<void>
@@ -455,6 +456,66 @@ export const useStore = create<VisedState>((set, get) => {
       } catch (e: any) {
         set({ status: `Drop failed: ${e?.message ?? e}` })
       }
+    },
+
+    async replaceImage(file, dims) {
+      const { assets, assetUrls, docKey, dirHandle, parsed, selected } = get()
+      const prefix = docKey && docKey.includes('/') ? docDirOf(docKey) : ''
+      const node = parsed && selected ? resolvePath(parsed.roots, selected) : null
+      const curSrc = node && node.kind === 'element' ? node.attrs.find((a) => a.name === 'src')?.value ?? '' : ''
+      const srcDir = /^(https?:|data:|blob:)/i.test(curSrc) || !curSrc.includes('/')
+        ? ''
+        : curSrc.slice(0, curSrc.lastIndexOf('/') + 1)
+      const safe = file.name.replace(/[^\w.\-]+/g, '-')
+      const dot = safe.lastIndexOf('.')
+      const stem = dot > 0 ? safe.slice(0, dot) : safe
+      const ext = dot > 0 ? safe.slice(dot) : ''
+      let name = safe
+      let n = 2
+      while (assets.has(prefix + srcDir + name) && assets.get(prefix + srcDir + name)!.size !== file.size) {
+        name = stem + '-' + n + ext
+        n++
+      }
+      const key = prefix + srcDir + name
+      let written = false
+      if (dirHandle) {
+        try {
+          await putFileBytes(dirHandle, key, file)
+          written = true
+        } catch {
+          written = false
+        }
+      }
+      const merged = new Map(assets)
+      merged.set(key, new File([file], name, { type: file.type }))
+      const urls = await buildPreviewUrls(merged, assetUrls)
+      set({ assets: merged, assetUrls: urls })
+      const rel = prefix && key.startsWith(prefix) ? key.slice(prefix.length) : key
+      set({
+        status: written
+          ? `Copied ${name} into ${key.slice(0, key.length - name.length) || 'the project root'} and added it to the project.`
+          : `Added ${name} to this session — it is not written to disk yet (Export ZIP includes it).`,
+      })
+      const src = get().source
+      const doc = get().parsed
+      const sel = get().selected
+      if (dims && dims.w > 0 && dims.h > 0 && doc && sel) {
+        let next = patcher.setAttrByPath(src, doc, sel, 'src', rel)
+        if (next && node && node.kind === 'element') {
+          const imgStyle = node.attrs.find((a) => a.name === 'style')?.value ?? ''
+          const fillsFrame = /height\s*:\s*100%/.test(imgStyle)
+          const parentPath = sel.slice(0, -1)
+          const parent = parentPath.length > 0 ? resolvePath(doc.roots, parentPath) : null
+          if (fillsFrame && parent && parent.kind === 'element') {
+            const div = document.createElement('div')
+            div.style.cssText = parent.attrs.find((a) => a.name === 'style')?.value ?? ''
+            div.style.setProperty('aspect-ratio', `${dims.w} / ${dims.h}`)
+            next = setAttrStyle(next, parent, div.style.cssText)
+          }
+        }
+        if (next) get().propose(next, 'replace image')
+      }
+      return rel
     },
 
     async mergeAssets(files, rootLabel) {

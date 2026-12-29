@@ -102,6 +102,22 @@ export async function writeFile(handle: FileSystemFileHandle, text: string): Pro
   await writable.close()
 }
 
+export async function putFileBytes(dir: FileSystemDirectoryHandle, path: string, file: Blob): Promise<void> {
+  const parts = path.split('/').filter(Boolean)
+  const name = parts.pop()
+  if (!name) throw new Error('No file name')
+  const dirAny = dir as any
+  if (typeof dirAny.queryPermission === "function" && (await dirAny.queryPermission({ mode: "readwrite" })) !== "granted") {
+    await dirAny.requestPermission({ mode: "readwrite" })
+  }
+  let cur: FileSystemDirectoryHandle = dir
+  for (const seg of parts) cur = await cur.getDirectoryHandle(seg, { create: true })
+  const handle = await cur.getFileHandle(name, { create: true })
+  const writable = await (handle as any).createWritable()
+  await writable.write(file)
+  await writable.close()
+}
+
 export function isPreviewAsset(path: string): boolean {
   return /\.(css|js|mjs|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|json|txt|mp4|webm)$/i.test(path)
 }

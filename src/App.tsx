@@ -231,7 +231,7 @@ export function App() {
           >
             <div className="panel-left"><DomTree /></div>
             {viewMode !== 'preview' && <div className="panel-code"><CodePanel /></div>}
-            {viewMode !== 'code' && <div className="panel-preview"><PreviewFrame /></div>}
+            <div className="panel-preview"><PreviewFrame /></div>
             <div className="panel-right"><Inspector /></div>
             <div className="col-resizer left" onPointerDown={startResize('left')} title="Drag to resize the sidebar" />
             <div className="col-resizer right" onPointerDown={startResize('right')} title="Drag to resize the inspector" />

@@ -92,6 +92,7 @@ export function PreviewFrame() {
   const zoomOut = () => setZoom((z) => [...ZOOM_STEPS].reverse().find((s) => s < z - 0.001) ?? z)
 
   const lastSyncedRef = useRef<string | null | undefined>(undefined)
+  const reloadedRef = useRef(true)
   useEffect(() => {
     const st = useStore.getState()
     if (st.devUrl) {
@@ -115,9 +116,12 @@ export function PreviewFrame() {
     try {
       if (selected) {
         const fromCanvas = useStore.getState().selectOrigin === 'canvas'
-        win.postMessage({ type: 'vised:selectPath', path: selected, scroll: !fromCanvas }, '*')
+        const afterReload = reloadedRef.current
+        reloadedRef.current = false
+        win.postMessage({ type: 'vised:selectPath', path: selected, scroll: !fromCanvas && !afterReload }, '*')
         win.postMessage({ type: 'vised:computed' }, '*')
       } else {
+        reloadedRef.current = false
         win.postMessage({ type: 'vised:deselect' }, '*')
         setComputed(null)
       }
@@ -350,6 +354,7 @@ export function PreviewFrame() {
                 sandbox="allow-scripts allow-forms allow-modals allow-popups"
                 onLoad={() => {
                   readyRef.current = false
+                  reloadedRef.current = true
                   lastSyncedRef.current = undefined
                   setLoadCount((n) => n + 1)
                 }}

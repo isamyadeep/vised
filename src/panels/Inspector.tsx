@@ -12,8 +12,10 @@ import { Typography, useStyleEngine } from './Typography'
 import { ComponentEditor } from './ComponentEditor'
 import { ReactEditor } from './ReactEditor'
 import { ThemeEditor } from './ThemeEditor'
+import { ImageEditor } from './ImageEditor'
 import { ThemedSelect } from '@/components/ThemedSelect'
 import { hasExpressionInRange } from '../core/astro'
+import { isVoidTag } from '../core/parse'
 import { isDynamicClassValue, mapStyleToClass } from '../core/tailwind'
 import { scanBraces } from '../core/components'
 
@@ -530,8 +532,9 @@ export function Inspector() {
           />
         </div>
 
+        {vnode.tag.toLowerCase() === 'img' && <ImageEditor key={'img:' + vnode.id} vnode={vnode} />}
         <ClassEditor key={'cls:' + vnode.id} classes={classes} rawExpr={rawClassExpr} />
-        <Typography key={'typo:' + vnode.id} />
+        {!isVoidTag(vnode.tag) && <Typography key={'typo:' + vnode.id} />}
         <ThemeEditor key={'theme:' + (docKey ?? '')} />
         {tailwind ? (
           <div className="insp-section">

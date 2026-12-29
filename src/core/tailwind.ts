@@ -290,6 +290,13 @@ export function mapStyleToClass(prop: string, rawValue: string | null, tokens: s
     if (!map[value]) return fail(`The text-wrap value "${value}" has no class mapping.`)
     return finish(WRAP_TEST, map[value])
   }
+  if (prop === 'object-fit') {
+    const fits: Record<string, string> = { fill: 'object-fill', contain: 'object-contain', cover: 'object-cover', none: 'object-none', 'scale-down': 'object-scale-down' }
+    const isFit = (b: string) => /^object-/.test(b)
+    if (removing || value === '') return finish(isFit, null)
+    if (!fits[value]) return fail('The object-fit value "' + value + '" has no class mapping.')
+    return finish(isFit, fits[value])
+  }
   const sp = SPACING_PROPS[prop]
   if (sp) return finish(sp.test, removing ? null : `${sp.prefix}-[${arb(value)}]`)
   return fail(`No Tailwind class mapping for "${prop}" yet. Edit the class in the source.`)
