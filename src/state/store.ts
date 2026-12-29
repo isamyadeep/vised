@@ -202,13 +202,15 @@ function linkResolutionStats(source: string, assets: Map<string, File>, docKey: 
   return { total, resolved }
 }
 
-export const useStore = create<VisedState>((set, get) => {
-  const resolveAsset = (url: string): string | null => {
-    const { assets, assetUrls, docKey } = get()
-    const key = resolveAssetUrl(assets, docDirOf(docKey), url)
-    return key ? assetUrls.get(key) ?? null : null
-  }
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
 
+function errorName(e: unknown): string {
+  return e instanceof Error ? e.name : e && typeof e === 'object' && 'name' in e ? String((e as { name?: unknown }).name ?? '') : ''
+}
+
+export const useStore = create<VisedState>((set, get) => {
   const finalize = (source: string, extra: Partial<VisedState> = {}) => {
     const { kind } = get()
     const parsed = parseDocument(source, kind)
@@ -396,8 +398,8 @@ export const useStore = create<VisedState>((set, get) => {
         finalize(text)
         set({ history: [{ source: text, label: 'open' }], histIndex: 0 })
         void get().refreshTokens()
-      } catch (e: any) {
-        if (e?.name !== 'AbortError') set({ status: `Open failed: ${e?.message ?? e}` })
+      } catch (e) {
+        if (errorName(e) !== 'AbortError') set({ status: `Open failed: ${errorMessage(e)}` })
       }
     },
 
@@ -427,8 +429,8 @@ export const useStore = create<VisedState>((set, get) => {
               (extra > 0 ? ` — ${extra} more document${extra === 1 ? '' : 's'} in the dropdown.` : ''),
           })
         }
-      } catch (e: any) {
-        if (e?.name !== 'AbortError') set({ status: `Open folder failed: ${e?.message ?? e}` })
+      } catch (e) {
+        if (errorName(e) !== 'AbortError') set({ status: `Open folder failed: ${errorMessage(e)}` })
       }
     },
 
@@ -438,7 +440,7 @@ export const useStore = create<VisedState>((set, get) => {
         const hasDoc = get().parsed !== null
         const docFiles = [...dropped.keys()].filter((p) => /\.(html?|astro)$/i.test(p))
         if (hasDoc && docFiles.length === 0) {
-          get().mergeAssets(dropped, 'dropped folder')
+          await get().mergeAssets(dropped, 'dropped folder')
           return
         }
         if (hasDoc && !confirmDiscard()) return
@@ -453,8 +455,8 @@ export const useStore = create<VisedState>((set, get) => {
             ? `Dropped ${dropped.size} files. Pick a document in the toolbar.`
             : 'No .html/.astro files in the drop.',
         })
-      } catch (e: any) {
-        set({ status: `Drop failed: ${e?.message ?? e}` })
+      } catch (e) {
+        set({ status: `Drop failed: ${errorMessage(e)}` })
       }
     },
 
@@ -551,8 +553,8 @@ export const useStore = create<VisedState>((set, get) => {
         const lf: LoadedFolder | null = await pickFolder()
         if (!lf) return
         await get().mergeAssets(lf.assets, lf.dirHandle.name)
-      } catch (e: any) {
-        if (e?.name !== 'AbortError') set({ status: `Add assets failed: ${e?.message ?? e}` })
+      } catch (e) {
+        if (errorName(e) !== 'AbortError') set({ status: `Add assets failed: ${errorMessage(e)}` })
       }
     },
 
@@ -574,8 +576,8 @@ export const useStore = create<VisedState>((set, get) => {
           status: 'Demo loaded (in-memory). Saving is disabled — use Export ZIP.',
         })
         await get().openDoc('demo.html')
-      } catch (e: any) {
-        set({ status: `Demo load failed: ${e?.message ?? e}` })
+      } catch (e) {
+        set({ status: `Demo load failed: ${errorMessage(e)}` })
       }
     },
 
@@ -714,8 +716,8 @@ export const useStore = create<VisedState>((set, get) => {
         const src = get().componentHit?.src
         if (src) await get().inspectComponentHit(src)
         set({ status: `Saved ${p.label} to ${p.key}. Live preview reloads with the change.` })
-      } catch (e: any) {
-        set({ status: `Save failed: ${e?.message ?? e}` })
+      } catch (e) {
+        set({ status: `Save failed: ${errorMessage(e)}` })
       }
     },
 
@@ -985,6 +987,10 @@ export const useStore = create<VisedState>((set, get) => {
       }
       try {
         const text = await file.text()
+        if (text.slice(v.start, v.end) !== v.value) {
+          set({ status: `Theme token ${name} moved in ${v.cssKey} — reload the project to refresh it.` })
+          return
+        }
         const next = setThemeVarInCss(text, v, nextVal)
         if (next === text) return
         const handle = await getFileHandleByPath(dirHandle, v.cssKey)
@@ -998,8 +1004,8 @@ export const useStore = create<VisedState>((set, get) => {
           status: `Saved ${name} (${v.value} → ${nextVal}) in ${v.cssKey}. All elements that use this token change.`,
         })
         void get().refreshTokens()
-      } catch (e: any) {
-        set({ status: `Theme edit failed: ${e?.message ?? e}` })
+      } catch (e) {
+        set({ status: `Theme edit failed: ${errorMessage(e)}` })
       }
     },
 
@@ -1088,7 +1094,7 @@ export const useStore = create<VisedState>((set, get) => {
     async save() {
       flushPendingCode()
       acceptPending()
-      const { fileHandle, source, fileName, dirty } = get()
+      const { fileHandle, source: savedSource, fileName, dirty } = get()
       if (!fileName) return
       if (!fileHandle) {
         set({ status: 'No file handle (demo/dropped file). Use Export ZIP to download.' })
@@ -1096,15 +1102,17 @@ export const useStore = create<VisedState>((set, get) => {
       }
       set({ status: `Saving ${fileName}…` })
       try {
-        await writeFile(fileHandle, source)
-        set({ dirty: false, status: `Saved ${fileName} at ${new Date().toLocaleTimeString()}` })
-      } catch (e: any) {
-        const msg = String(e?.message ?? e)
+        await writeFile(fileHandle, savedSource)
+        const savedAt = new Date().toLocaleTimeString()
+        if (get().source === savedSource) set({ dirty: false, status: `Saved ${fileName} at ${savedAt}` })
+        else set({ status: `Saved ${fileName} at ${savedAt} — newer edits are not saved yet` })
+      } catch (e) {
+        const msg = errorMessage(e)
         set({
           status: /permission|not allowed/i.test(msg)
             ? `Save blocked: disk permission was not granted for ${fileName}. Click Save again and choose Allow.`
             : `Save failed: ${msg}`,
-          dirty,
+          dirty: get().source === savedSource ? dirty : true,
         })
       }
     },
@@ -1117,8 +1125,8 @@ export const useStore = create<VisedState>((set, get) => {
       try {
         await exportBundle(fileName, source, assets, docKey)
         set({ status: `Exported ${fileName.replace(/\.(html?|astro)$/i, '')}-vised.zip` })
-      } catch (e: any) {
-        set({ status: `Export failed: ${e?.message ?? e}` })
+      } catch (e) {
+        set({ status: `Export failed: ${errorMessage(e)}` })
       }
     },
 

@@ -18,6 +18,11 @@ const VIEWPORTS: { id: string; label: string; width: number | null }[] = [
   { id: 'mobile', label: '375', width: 375 },
 ]
 
+function originOf(url: string | null): string {
+  if (!url) return '*'
+  try { return new URL(url).origin } catch { return '*' }
+}
+
 const MIN_FRAME_HEIGHT = 320
 const MAX_FRAME_HEIGHT = 60000
 const ZOOM_STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
@@ -49,7 +54,6 @@ export function PreviewFrame() {
   const canvasAreaRef = useRef<HTMLDivElement>(null)
   const canvasFrameRef = useRef<HTMLDivElement>(null)
   const readyRef = useRef(false)
-  const [loadCount, setLoadCount] = useState(0)
   const [readyCount, setReadyCount] = useState(0)
   const [docHeight, setDocHeight] = useState<number | null>(null)
   const [widthDraft, setWidthDraft] = useState<string | null>(null)
@@ -102,7 +106,7 @@ export function PreviewFrame() {
       const node = st.parsed && st.selected ? resolveSelected(st.parsed, st.selected) : null
       const mark = node ? sourceMarkOf(st.docKey, st.fileName, st.source, node) : null
       try {
-        win.postMessage({ type: 'vised:dev-sync', src: mark }, '*')
+        win.postMessage({ type: 'vised:dev-sync', src: mark }, originOf(devUrl))
       } catch {
       }
       return
@@ -356,7 +360,6 @@ export function PreviewFrame() {
                   readyRef.current = false
                   reloadedRef.current = true
                   lastSyncedRef.current = undefined
-                  setLoadCount((n) => n + 1)
                 }}
               />
             </div>

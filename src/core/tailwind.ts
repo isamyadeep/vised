@@ -50,7 +50,6 @@ export async function detectTailwind(assets: Map<string, File>): Promise<Tailwin
   else if (v3Css) version = 'v3'
   else if (dep) version = /^\D*4/.test(dep) ? 'v4' : /^\D*3/.test(dep) ? 'v3' : 'unknown'
   else if (hasConfig) version = 'v3'
-  if (version === 'unknown' && dep) version = 'unknown'
   return { version, source: cssKey ?? (dep ? 'package.json' : hasConfig ? 'tailwind.config' : null) }
 }
 

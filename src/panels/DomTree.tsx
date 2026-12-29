@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import {
   Globe, Cog, AppWindow, Info, Type, Link2, Palette, Braces, PanelTop, Compass,
-  LayoutDashboard, Layers, Newspaper, PanelRight, PanelBottom, Box, Square, Circle,
+  LayoutDashboard, Layers, Newspaper, PanelRight, PanelBottom, Square, Circle,
   AlignLeft, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, List,
   ListOrdered, CircleDot, Link, Image, MousePointerClick, TextCursorInput,
   ListFilter, Text, ClipboardList, Table, Rows3, Shapes, Frame, Video,
@@ -138,10 +138,20 @@ function TreeItem({ node, path, expanded, onToggle, visible }: TreeItemProps) {
   return (
     <div>
       <div
+        role="treeitem"
+        aria-selected={!!isSelected}
+        aria-expanded={hasKids ? open : undefined}
+        tabIndex={0}
         className={'tree-item' + (isSelected ? ' selected' : '')}
         style={{ paddingLeft: path.length * 12 + 4 }}
         onClick={() => select(path)}
         onDoubleClick={() => { if (hasKids) onToggle(key) }}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(path) }
+          else if (e.key === 'ArrowRight' && hasKids && !open) { e.preventDefault(); onToggle(key) }
+          else if (e.key === 'ArrowLeft' && hasKids && open) { e.preventDefault(); onToggle(key) }
+        }}
       >
         {hasKids ? (
           <button
@@ -182,7 +192,6 @@ function TreeItem({ node, path, expanded, onToggle, visible }: TreeItemProps) {
 export function DomTree() {
   const parsed = useStore((s) => s.parsed)
   const selected = useStore((s) => s.selected)
-  const select = useStore((s) => s.select)
   const docKey = useStore((s) => s.docKey)
   const epoch = useStore((s) => s.iframeEpoch)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
@@ -271,7 +280,7 @@ export function DomTree() {
         )}
       </div>
       <ScrollArea className="tree-scroll size-auto flex-1" scrollbarGutter>
-        <div className="tree-content">
+        <div className="tree-content" role="tree" aria-label="DOM tree">
           {roots.map((n, i) => (
             <TreeItem key={n.id} node={n} path={[i]} expanded={expanded} onToggle={toggle} visible={visible} />
           ))}

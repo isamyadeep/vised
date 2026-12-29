@@ -175,7 +175,13 @@ export const OVERLAY_JS = String.raw`
   window.addEventListener('resize', postSize);
   window.addEventListener('load', postSize, true);
   document.addEventListener('load', function () { setTimeout(postSize, 60); }, true);
-  setInterval(postSize, 800);
+  if (typeof ResizeObserver !== 'undefined') {
+    var ro = new ResizeObserver(postSize);
+    ro.observe(document.documentElement);
+    if (document.body) ro.observe(document.body);
+  } else {
+    setInterval(postSize, 800);
+  }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', postSize);
   } else {
@@ -192,6 +198,7 @@ export const OVERLAY_JS = String.raw`
   ];
 
   window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
     var m = e.data || {};
     if (!m || typeof m.type !== 'string' || m.type.indexOf('vised:') !== 0) return;
     switch (m.type) {

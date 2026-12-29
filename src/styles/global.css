@@ -281,8 +281,9 @@ body {
 .computed-val { color: var(--foreground); word-break: break-all; }
 .computed-hint { color: var(--muted-foreground); font-size: 11.5px; }
 .computed-list.editable .computed-row { cursor: text; }
-.computed-val { cursor: text; border-radius: 4px; padding: 0 2px; position: relative; }
+button.computed-val { background: none; border: none; font: inherit; text-align: left; cursor: text; border-radius: 4px; padding: 0 2px; position: relative; }
 .computed-val:hover { background: var(--accent); }
+.computed-val:focus-visible, .tree-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .computed-val.overridden { color: var(--accent); }
 .override-dot {
   display: inline-block; width: 5px; height: 5px; border-radius: 50%;

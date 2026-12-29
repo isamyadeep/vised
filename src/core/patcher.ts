@@ -17,7 +17,6 @@ export function applyEdits(source: string, edits: Edit[]): string {
 export function setAttributes(source: string, vnode: VNode, attrs: VAttr[]): string {
   if (vnode.synthetic) return source
   const edits: Edit[] = []
-  const newNames = new Set(attrs.map((a) => a.name))
 
   for (const orig of vnode.attrs) {
     const next = attrs.find((a) => a.name === orig.name)
@@ -38,7 +37,6 @@ export function setAttributes(source: string, vnode: VNode, attrs: VAttr[]): str
       edits.push({ start: insertAt, end: insertAt, replacement: ` ${a.name}="${escAttr(a.value)}"` })
     }
   }
-  void newNames
   return applyEdits(source, edits)
 }
 

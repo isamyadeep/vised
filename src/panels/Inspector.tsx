@@ -163,6 +163,21 @@ function AttrTable({ attrs }: { attrs: VAttr[] }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [newName, setNewName] = useState('')
 
+  useEffect(() => {
+    setDrafts((prev) => {
+      let changed = false
+      const next: Record<string, string> = {}
+      for (const a of attrs) {
+        const d = prev[a.name]
+        if (d === undefined) continue
+        if (d === a.value) { changed = true; continue }
+        next[a.name] = d
+      }
+      if (Object.keys(prev).length !== Object.keys(next).length) changed = true
+      return changed ? next : prev
+    })
+  }, [attrs])
+
   const commit = (name: string, value: string) => {
     setAllAttrs(attrs.map((a) => (a.name === name ? { name: a.name, value } : a)))
   }
@@ -307,14 +322,15 @@ function ComputedStyles({ vnode }: { vnode: VNode }) {
                   }}
                 />
               ) : (
-                <span
+                <button
+                  type="button"
                   className={'computed-val' + (overridden ? ' overridden' : '')}
                   title={overridden ? `${inline} (inline override — click to edit, empty to reset)` : 'Click to override'}
                   onClick={() => startEdit(k, inline ?? v)}
                 >
                   {overridden && <span className="override-dot" />}
                   {display}
-                </span>
+                </button>
               )}
             </div>
           )
@@ -340,7 +356,6 @@ export function Inspector() {
   const moveNode = useStore((s) => s.moveNode)
   const copyNode = useStore((s) => s.copyNode)
   const pasteNode = useStore((s) => s.pasteNode)
-  const clipboard = useStore((s) => s.clipboard)
   const insertElement = useStore((s) => s.insertElement)
   const insertPosition = useStore((s) => s.insertPosition)
   const setInsertPosition = useStore((s) => s.setInsertPosition)
@@ -352,9 +367,16 @@ export function Inspector() {
   const tailwind = useStore((s) => s.tailwind)
   const docKey = useStore((s) => s.docKey)
   const componentHit = useStore((s) => s.componentHit)
-  const [renaming, setRenaming] = useState(false)
 
   const vnode = useMemo(() => resolveSelected(parsed, selected), [parsed, selected])
+  const rawClassExpr = useMemo(() => {
+    if (!vnode || vnode.kind !== 'element') return ''
+    const raw = source.slice(vnode.startTagStart, vnode.startTagEnd)
+    const m = /\bclass\s*=\s*\{/.exec(raw)
+    if (!m) return ''
+    const abs = vnode.startTagStart + m.index + m[0].length - 1
+    return source.slice(abs, scanBraces(source, abs))
+  }, [source, vnode])
 
   if (!parsed) return <aside className="inspector empty-hint">No document.</aside>
   if (!vnode || vnode.kind !== 'element') {
@@ -387,13 +409,6 @@ export function Inspector() {
 
   const id = vnode.attrs.find((a) => a.name === 'id')?.value ?? ''
   const classes = vnode.attrs.find((a) => a.name === 'class')?.value ?? ''
-  const rawClassExpr = (() => {
-    const raw = source.slice(vnode.startTagStart, vnode.startTagEnd)
-    const m = /\bclass\s*=\s*\{/.exec(raw)
-    if (!m) return ''
-    const abs = vnode.startTagStart + m.index + m[0].length - 1
-    return source.slice(abs, scanBraces(source, abs))
-  })()
   const otherAttrs = vnode.attrs.filter((a) => a.name !== 'class' && a.name !== 'id' && a.name !== 'style')
   const textKids = vnode.children.filter((c) => c.kind === 'text')
   const singleText = textKids.length === 1 && vnode.children.length === 1 ? (textKids[0].value ?? '') : null
